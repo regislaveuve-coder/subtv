@@ -55,6 +55,15 @@
       </ol>
       <a class="btn" id="open2" href="#" style="margin-bottom:0">✓ C'est installé : ouvrir l'invitation</a>
     </div>
+    <!-- montré si SUBTV ne s'est pas ouvert après le bouton (navigateur qui bloque, appli installée à l'instant…) -->
+    <div class="card hidden" id="hint">
+      <b>SUBTV ne s'est pas ouvert ?</b> L'invitation est copiée :
+      <ol>
+        <li>Ouvre <b>SUBTV</b> depuis l'écran d'accueil du téléphone.</li>
+        <li>Touche <b>📩 J'ai reçu une invitation</b> (ou 👤 Compte › J'ai reçu une invitation).</li>
+        <li>Colle l'invitation (appui long › Coller), puis valide.</li>
+      </ol>
+    </div>
     <p style="font-size:13px;margin-top:14px">SUBTV fonctionne sur Android (téléphone, tablette, Fire TV).
       <button class="btn ghost" id="copy" type="button">📋 Copier l'invitation</button></p>
   </div>
@@ -96,7 +105,22 @@
     var app = "intent://join?d=" + encodeURIComponent(inv) + "#Intent;scheme=subtv;package=com.subtv.tv;"
       + "S.browser_fallback_url=" + encodeURIComponent(page + "?need=1#" + tag) + ";end";
     var href = /android/i.test(navigator.userAgent) ? app : "subtv://join?d=" + encodeURIComponent(inv);
-    $("open").href = $("open2").href = href;
+    $("open").href = href;
+    // « C'est installé » : lien subtv:// direct, sans page de secours. Avec intent:// + browser_fallback_url,
+    // un Chrome qui ne voit pas encore l'appli fraîchement installée rechargeait cette même page : « rien ne se passe ».
+    $("open2").href = "subtv://join?d=" + encodeURIComponent(inv);
+    // après un toucher : invitation copiée (geste de l'utilisateur, autorisé) et, si la page est toujours
+    // visible 2,5 s plus tard (SUBTV ne s'est pas ouvert), mode d'emploi pour la coller dans SUBTV
+    var left = false;
+    document.addEventListener("visibilitychange", function () { if (document.hidden) left = true; });
+    window.addEventListener("pagehide", function () { left = true; });
+    [$("open"), $("open2")].forEach(function (b) {
+      b.addEventListener("click", function () {
+        left = false;
+        copyInv(function () {});
+        setTimeout(function () { if (!left && !document.hidden) { show("need"); $("hint").className = "card"; } }, 2500);
+      });
+    });
     $("toNeed").href = "?need=1#" + tag;
     if (/[?&]need=1/.test(location.search)) {
       show("need");
@@ -107,13 +131,16 @@
         if (!sessionStorage.getItem("subtv_tried")) { sessionStorage.setItem("subtv_tried", "1"); setTimeout(function () { location.href = href; }, 300); }
       } catch (e) {}
     }
-    $("copy").onclick = function () {
-      var b = this, done = function () { b.textContent = "✓ Copiée : ouvre SUBTV › 👤 Compte"; };
+    function copyInv(done) {
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inv).then(done, fallback); else fallback();
       function fallback() {
         var t = document.createElement("textarea"); t.value = inv; document.body.appendChild(t); t.select();
         try { document.execCommand("copy"); done(); } catch (e) {} document.body.removeChild(t);
       }
+    }
+    $("copy").onclick = function () {
+      var b = this;
+      copyInv(function () { b.textContent = "✓ Copiée : ouvre SUBTV › 👤 Compte"; });
     };
   }
   }
