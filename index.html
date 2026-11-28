@@ -9,7 +9,7 @@
   Page relais des invitations SUBTV : le lien envoyé par WhatsApp/SMS pointe ici (https, donc cliquable),
   et la page ouvre l'appli SUBTV avec l'invitation.
   L'invitation (chiffrée) est après le « # » de l'adresse : le navigateur ne l'envoie JAMAIS à l'hébergeur,
-  elle ne quitte pas le téléphone. Sans le code secret (donné à part), elle ne révèle rien.
+  elle ne quitte pas le téléphone. Sa clé est collée derrière : le lien entier suffit pour se connecter.
 -->
 <style>
   :root{--bg:#070b1a;--panel:#141b40;--line:#2a3570;--text:#eef1ff;--muted:#8f98c4;--accent:#4f8cff}
@@ -34,19 +34,29 @@
 <body>
 <main>
   <div class="logo">SUB<span>TV</span></div>
+  <!-- 1er affichage : on ouvre SUBTV -->
   <div id="ok">
     <h1>📺 Tu as reçu une invitation</h1>
     <p>Touche le bouton : SUBTV s'ouvre et se connecte tout seul.</p>
     <a class="btn" id="open" href="#">Ouvrir dans SUBTV</a>
-    <button class="btn ghost" id="copy" type="button">📋 Copier l'invitation</button>
+    <p style="font-size:14px">SUBTV ne s'ouvre pas ? <a href="?need=1" id="toNeed" style="color:inherit;font-weight:700">Installer ou mettre à jour</a></p>
+  </div>
+  <!-- retour ici : SUBTV absent, ou trop ancien pour ce lien -->
+  <div id="need" class="hidden">
+    <h1>📲 Installe SUBTV</h1>
+    <p>SUBTV n'est pas sur ce téléphone, ou sa version est trop ancienne pour cette invitation.</p>
+    <a class="btn" id="dl" href="https://drive.usercontent.google.com/download?export=download&amp;confirm=t&amp;id=1jiveeA_GZsaIOpB9hdoC7q1zOWcOu1VL">⬇ Installer / mettre à jour SUBTV</a>
     <div class="card">
-      <b>SUBTV ne s'ouvre pas ?</b>
       <ol>
-        <li>Installe d'abord SUBTV : <a href="https://drive.usercontent.google.com/download?export=download&amp;confirm=t&amp;id=1jiveeA_GZsaIOpB9hdoC7q1zOWcOu1VL" style="color:inherit;font-weight:700">⬇ télécharger SUBTV.apk</a> (autorise l'installation si Android le demande), puis reviens toucher le lien.</li>
-        <li>Ou : « Copier l'invitation », ouvre SUBTV › 👤 Compte › « J'ai reçu une invitation » : elle se colle toute seule.</li>
+        <li>Touche le bouton ci-dessus : SUBTV se télécharge (93 Mo).</li>
+        <li>Ouvre le fichier téléchargé, puis touche <b>Installer</b> (ou <b>Mettre à jour</b>).<br>
+          Si Android bloque : <b>Paramètres</b> › autoriser cette source, puis reviens.</li>
+        <li>Reviens sur cette page et touche :</li>
       </ol>
-      <p style="font-size:13px;margin-top:12px">SUBTV fonctionne sur Android (téléphone, tablette, Fire TV).</p>
+      <a class="btn" id="open2" href="#" style="margin-bottom:0">✓ C'est installé : ouvrir l'invitation</a>
     </div>
+    <p style="font-size:13px;margin-top:14px">SUBTV fonctionne sur Android (téléphone, tablette, Fire TV).
+      <button class="btn ghost" id="copy" type="button">📋 Copier l'invitation</button></p>
   </div>
   <div id="bad" class="hidden">
     <h1>Invitation incomplète</h1>
@@ -56,21 +66,29 @@
 <script>
   // invitation = tout ce qui suit « # » (jamais envoyé au serveur)
   var inv = decodeURIComponent((location.hash || "").slice(1));
+  var $ = function (id) { return document.getElementById(id); };
+  var show = function (id) { ["ok", "need", "bad"].forEach(function (k) { $(k).className = k === id ? "" : "hidden"; }); };
   if (!/^SUBTV1\.[A-Za-z0-9_-]{40,}(\.[A-HJ-NP-Z2-9]{10})?$/.test(inv)) {
-    document.getElementById("ok").className = "hidden";
-    document.getElementById("bad").className = "";
+    show("bad");
   } else {
-    // Android : ouvre l'appli (subtv://invite?d=…) ; si elle n'est pas installée, on revient ici (pas de Play Store)
-    var back = location.href.split("#")[0] + "#" + inv;
-    var app = "intent://invite?d=" + encodeURIComponent(inv) + "#Intent;scheme=subtv;package=com.subtv.tv;"
-      + "S.browser_fallback_url=" + encodeURIComponent(back) + ";end";
-    var openBtn = document.getElementById("open");
-    openBtn.href = /android/i.test(navigator.userAgent) ? app : "subtv://invite?d=" + encodeURIComponent(inv);
-    // ouverture automatique au premier affichage (le bouton reste là si le navigateur la bloque)
-    try {
-      if (!sessionStorage.getItem("subtv_tried")) { sessionStorage.setItem("subtv_tried", "1"); setTimeout(function () { location.href = openBtn.href; }, 300); }
-    } catch (e) {}
-    document.getElementById("copy").onclick = function () {
+    var page = location.href.split("#")[0].split("?")[0];
+    // subtv://join : reconnu seulement par les versions de SUBTV qui savent lire ce lien (2.0.8 et suivantes).
+    // Appli absente ou trop ancienne : Android ne trouve rien, le navigateur revient ici avec ?need=1.
+    var app = "intent://join?d=" + encodeURIComponent(inv) + "#Intent;scheme=subtv;package=com.subtv.tv;"
+      + "S.browser_fallback_url=" + encodeURIComponent(page + "?need=1#" + inv) + ";end";
+    var href = /android/i.test(navigator.userAgent) ? app : "subtv://join?d=" + encodeURIComponent(inv);
+    $("open").href = $("open2").href = href;
+    $("toNeed").href = "?need=1#" + inv;
+    if (/[?&]need=1/.test(location.search)) {
+      show("need");
+    } else {
+      show("ok");
+      // ouverture automatique au premier affichage (le bouton reste là si le navigateur la bloque)
+      try {
+        if (!sessionStorage.getItem("subtv_tried")) { sessionStorage.setItem("subtv_tried", "1"); setTimeout(function () { location.href = href; }, 300); }
+      } catch (e) {}
+    }
+    $("copy").onclick = function () {
       var b = this, done = function () { b.textContent = "✓ Copiée : ouvre SUBTV › 👤 Compte"; };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inv).then(done, fallback); else fallback();
       function fallback() {
