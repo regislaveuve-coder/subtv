@@ -36,7 +36,7 @@
   <div class="logo">SUB<span>TV</span></div>
   <div id="ok">
     <h1>📺 Tu as reçu une invitation</h1>
-    <p>Touche le bouton : SUBTV s'ouvre avec l'invitation. Il ne restera qu'à taper le code secret qu'on t'a donné.</p>
+    <p>Touche le bouton : SUBTV s'ouvre et se connecte tout seul.</p>
     <a class="btn" id="open" href="#">Ouvrir dans SUBTV</a>
     <button class="btn ghost" id="copy" type="button">📋 Copier l'invitation</button>
     <div class="card">
@@ -56,7 +56,7 @@
 <script>
   // invitation = tout ce qui suit « # » (jamais envoyé au serveur)
   var inv = decodeURIComponent((location.hash || "").slice(1));
-  if (!/^SUBTV1\.[A-Za-z0-9_-]{40,}$/.test(inv)) {
+  if (!/^SUBTV1\.[A-Za-z0-9_-]{40,}(\.[A-HJ-NP-Z2-9]{10})?$/.test(inv)) {
     document.getElementById("ok").className = "hidden";
     document.getElementById("bad").className = "";
   } else {
