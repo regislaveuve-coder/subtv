@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Invitation SUBTV</title>
+<!--
+  Page relais des invitations SUBTV : le lien envoyé par WhatsApp/SMS pointe ici (https, donc cliquable),
+  et la page ouvre l'appli SUBTV avec l'invitation.
+  L'invitation (chiffrée) est après le « # » de l'adresse : le navigateur ne l'envoie JAMAIS à l'hébergeur,
+  elle ne quitte pas le téléphone. Sans le code secret (donné à part), elle ne révèle rien.
+-->
+<style>
+  :root{--bg:#070b1a;--panel:#141b40;--line:#2a3570;--text:#eef1ff;--muted:#8f98c4;--accent:#4f8cff}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
+    background:radial-gradient(ellipse at 50% 0%,#1a2563 0%,var(--bg) 70%);color:var(--text);
+    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+  main{width:100%;max-width:420px}
+  .logo{font-size:34px;font-weight:800;letter-spacing:1px;margin-bottom:6px}.logo span{color:var(--accent)}
+  h1{font-size:22px;margin:8px 0 6px}
+  p{color:var(--muted);margin:8px 0}
+  .btn{display:block;width:100%;padding:16px;border-radius:14px;border:0;background:var(--accent);color:#fff;
+    font:inherit;font-weight:700;font-size:18px;text-decoration:none;margin:18px 0 10px;box-shadow:0 10px 30px rgba(79,140,255,.35)}
+  .btn.ghost{background:rgba(255,255,255,.08);box-shadow:none;font-size:16px;margin-top:8px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin-top:18px;text-align:left}
+  .card b{color:var(--text)}
+  ol{margin:6px 0 0;padding-left:20px;color:var(--muted)}li{margin:4px 0}
+  .err{color:#ff8a95}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">SUB<span>TV</span></div>
+  <div id="ok">
+    <h1>📺 Tu as reçu une invitation</h1>
+    <p>Touche le bouton : SUBTV s'ouvre avec l'invitation. Il ne restera qu'à taper le code secret qu'on t'a donné.</p>
+    <a class="btn" id="open" href="#">Ouvrir dans SUBTV</a>
+    <button class="btn ghost" id="copy" type="button">📋 Copier l'invitation</button>
+    <div class="card">
+      <b>SUBTV ne s'ouvre pas ?</b>
+      <ol>
+        <li>Installe d'abord SUBTV : <a href="https://drive.usercontent.google.com/download?export=download&amp;confirm=t&amp;id=1jiveeA_GZsaIOpB9hdoC7q1zOWcOu1VL" style="color:inherit;font-weight:700">⬇ télécharger SUBTV.apk</a> (autorise l'installation si Android le demande), puis reviens toucher le lien.</li>
+        <li>Ou : « Copier l'invitation », ouvre SUBTV › 👤 Compte › « J'ai reçu une invitation » : elle se colle toute seule.</li>
+      </ol>
+      <p style="font-size:13px;margin-top:12px">SUBTV fonctionne sur Android (téléphone, tablette, Fire TV).</p>
+    </div>
+  </div>
+  <div id="bad" class="hidden">
+    <h1>Invitation incomplète</h1>
+    <p class="err">Le lien a été coupé. Demande à la personne de te renvoyer l'invitation en entier.</p>
+  </div>
+</main>
+<script>
+  // invitation = tout ce qui suit « # » (jamais envoyé au serveur)
+  var inv = decodeURIComponent((location.hash || "").slice(1));
+  if (!/^SUBTV1\.[A-Za-z0-9_-]{40,}$/.test(inv)) {
+    document.getElementById("ok").className = "hidden";
+    document.getElementById("bad").className = "";
+  } else {
+    // Android : ouvre l'appli (subtv://invite?d=…) ; si elle n'est pas installée, on revient ici (pas de Play Store)
+    var back = location.href.split("#")[0] + "#" + inv;
+    var app = "intent://invite?d=" + encodeURIComponent(inv) + "#Intent;scheme=subtv;package=com.subtv.tv;"
+      + "S.browser_fallback_url=" + encodeURIComponent(back) + ";end";
+    var openBtn = document.getElementById("open");
+    openBtn.href = /android/i.test(navigator.userAgent) ? app : "subtv://invite?d=" + encodeURIComponent(inv);
+    // ouverture automatique au premier affichage (le bouton reste là si le navigateur la bloque)
+    try {
+      if (!sessionStorage.getItem("subtv_tried")) { sessionStorage.setItem("subtv_tried", "1"); setTimeout(function () { location.href = openBtn.href; }, 300); }
+    } catch (e) {}
+    document.getElementById("copy").onclick = function () {
+      var b = this, done = function () { b.textContent = "✓ Copiée : ouvre SUBTV › 👤 Compte"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inv).then(done, fallback); else fallback();
+      function fallback() {
+        var t = document.createElement("textarea"); t.value = inv; document.body.appendChild(t); t.select();
+        try { document.execCommand("copy"); done(); } catch (e) {} document.body.removeChild(t);
+      }
+    };
+  }
+</script>
+</body>
+</html>
