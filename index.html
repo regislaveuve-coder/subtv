@@ -59,8 +59,8 @@
       <button class="btn ghost" id="copy" type="button">📋 Copier l'invitation</button></p>
   </div>
   <div id="bad" class="hidden">
-    <h1>Invitation incomplète</h1>
-    <p class="err">Le lien a été coupé. Demande à la personne de te renvoyer l'invitation en entier.</p>
+    <h1 id="badT">Invitation incomplète</h1>
+    <p class="err" id="badM">Le lien a été coupé. Demande à la personne de te renvoyer l'invitation en entier.</p>
   </div>
 </main>
 <script>
@@ -68,17 +68,36 @@
   var inv = decodeURIComponent((location.hash || "").slice(1));
   var $ = function (id) { return document.getElementById(id); };
   var show = function (id) { ["ok", "need", "bad"].forEach(function (k) { $(k).className = k === id ? "" : "hidden"; }); };
+  var short = inv.match(/^K([a-z0-9]{16})\.([A-HJ-NP-Z2-9]{10})$/);
+  if (short) {
+    // lien court : l'invitation chiffrée attend sur ntfy.sh (12 h) ; la clé reste ici, dans le lien
+    show("");
+    fetch("https://ntfy.sh/subtv-i-" + short[1] + "/json?poll=1&since=all").then(function (r) { return r.text(); }).then(function (t) {
+      var m = null;
+      t.split("\n").forEach(function (l) { try { var j = JSON.parse(l); if (/^SUBTV1\./.test(j.message || "")) m = j.message; } catch (e) {} });
+      if (!m) return expired();
+      go(m + "." + short[2]);
+    }).catch(function () { expired(true); });
+  } else {
+    go(inv);
+  }
+  function expired(net) {
+    show("bad");
+    $("badT").textContent = net ? "Pas de connexion Internet : réessaie dans un instant." : "Invitation expirée (plus de 12 h) ou déjà retirée.";
+    $("badM").textContent = net ? "" : "Demande à la personne de t'envoyer une nouvelle invitation.";
+  }
+  function go(inv) {
   if (!/^SUBTV1\.[A-Za-z0-9_-]{40,}(\.[A-HJ-NP-Z2-9]{10})?$/.test(inv)) {
     show("bad");
   } else {
-    var page = location.href.split("#")[0].split("?")[0];
+    var page = location.href.split("#")[0].split("?")[0], tag = location.hash.slice(1);
     // subtv://join : reconnu seulement par les versions de SUBTV qui savent lire ce lien (2.0.8 et suivantes).
     // Appli absente ou trop ancienne : Android ne trouve rien, le navigateur revient ici avec ?need=1.
     var app = "intent://join?d=" + encodeURIComponent(inv) + "#Intent;scheme=subtv;package=com.subtv.tv;"
-      + "S.browser_fallback_url=" + encodeURIComponent(page + "?need=1#" + inv) + ";end";
+      + "S.browser_fallback_url=" + encodeURIComponent(page + "?need=1#" + tag) + ";end";
     var href = /android/i.test(navigator.userAgent) ? app : "subtv://join?d=" + encodeURIComponent(inv);
     $("open").href = $("open2").href = href;
-    $("toNeed").href = "?need=1#" + inv;
+    $("toNeed").href = "?need=1#" + tag;
     if (/[?&]need=1/.test(location.search)) {
       show("need");
     } else {
@@ -96,6 +115,7 @@
         try { document.execCommand("copy"); done(); } catch (e) {} document.body.removeChild(t);
       }
     };
+  }
   }
 </script>
 </body>
