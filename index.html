@@ -53,7 +53,8 @@
           touche <b>Télécharger quand même</b>.</li>
         <li>Ouvre le fichier téléchargé, puis touche <b>Installer</b> (ou <b>Mettre à jour</b>).<br>
           Si Android bloque : <b>Paramètres</b> › autoriser cette source, puis reviens.</li>
-        <li>Reviens sur cette page et touche :</li>
+        <li>À la fin, touche <b>Ouvrir</b> : SUBTV reprend l'invitation tout seul.<br>
+          Sinon, reviens sur cette page et touche :</li>
       </ol>
       <a class="btn" id="open2" href="#" style="margin-bottom:0">✓ C'est installé : ouvrir l'invitation</a>
     </div>
@@ -123,6 +124,9 @@
         setTimeout(function () { if (!left && !document.hidden) { show("need"); $("hint").className = "card"; } }, 2500);
       });
     });
+    // « Installer » : invitation copiée aussi (geste de l'utilisateur) ; SUBTV ouvert depuis l'installeur la
+    // retrouve dans le presse-papiers sans repasser par cette page (avant : il fallait revenir ici, Sylvain 30/11/2026)
+    $("dl").addEventListener("click", function () { copyInv(function () {}); });
     $("toNeed").href = "?need=1#" + tag;
     if (/[?&]need=1/.test(location.search)) {
       show("need");
